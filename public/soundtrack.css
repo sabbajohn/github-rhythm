@@ -1,0 +1,16 @@
+.soundtrack { border: 1px solid currentColor; border-radius: 1.1rem; margin-block: 1.5rem; }
+.soundtrack-title { padding: 1rem clamp(.9rem,3vw,1.75rem); cursor: pointer; }
+.soundtrack-title strong { font-size: clamp(1.1rem,2vw,1.4rem); }
+.soundtrack-kicker { display: inline-block; margin: 0 .8rem .35rem .25rem; font: 700 .74rem/1.1 ui-monospace, monospace; letter-spacing: .09em; }
+.soundtrack-body { padding: 0 clamp(.9rem,3vw,1.75rem) 1.3rem; }
+.soundtrack-body label,.soundtrack-body input { display: block; }
+.soundtrack-body input { margin-block: .45rem; max-inline-size: 100%; color: inherit; font: inherit; }
+.soundtrack-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.soundtrack-actions a { color: inherit; text-decoration: underline; }
+.soundtrack-clear { border: 1px solid currentColor; border-radius: .5rem; padding: .45rem .75rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.soundtrack-metrics,.soundtrack-rankings { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .65rem; }
+.soundtrack-metrics div,.soundtrack-ranking { min-inline-size: 0; overflow-wrap: anywhere; background: rgba(126,126,126,.12); padding: .8rem; border-radius: .65rem; }
+.soundtrack-metrics dd { margin: .4rem 0 0; font-size: 1.6rem; font-weight: 800; }
+.soundtrack-ranking h4 { margin: 0 0 .55rem; }
+.soundtrack-ranking ol { margin: 0; padding-inline-start: 1.5rem; }
+.soundtrack :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

@@ -2,12 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="gitrhythm-soundtrack-api" content="">
+<meta name="gitrhythm-profile-api" content="">
 <meta name="gitrhythm-runtime" content="static">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f1e7">
 <meta name="description" content="Transforme seus commits públicos em um álbum do ano: explore o ritmo em 3D, descubra a hora de pico e leve seu cartão.">
 <title>GitRhythm — Seu ano em commits</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./soundtrack.css">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -23,6 +26,7 @@
 <label for="zone">Fuso horário <select id="zone" name="zone"></select></label>
 <button id="submit" class="primary" type="submit">Gerar retrospectiva <span aria-hidden="true">→</span></button></form>
 <p id="status" role="status" aria-live="polite"></p></section>
+<section id="profile-calendar" class="profile-calendar" hidden aria-label="Contribuições do perfil GitHub"></section>
 <section id="results" aria-label="Sua retrospectiva" hidden></section>
 </main><footer><b>GitRhythm<span>.</span></b><span>Independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Sobre a busca ↗</a></footer>
 </body></html>

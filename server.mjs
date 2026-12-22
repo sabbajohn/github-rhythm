@@ -1,4 +1,6 @@
 import http from 'node:http';
+import {profileCalendar} from './profile-calendar.mjs';
+import {createSoundtrackHandler} from './lib/lastfm.mjs';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -6,19 +8,41 @@ import { collect, validation, messages } from './public/github.js';
 export { collect, validation } from './public/github.js';
 const parseMethods = new Set(['GET','HEAD']);
 const files = { '/':['index.html','text/html; charset=utf-8'], '/style.css':['style.css','text/css; charset=utf-8'], '/app.js':['app.js','text/javascript; charset=utf-8'], '/stats.js':['stats.js','text/javascript; charset=utf-8'], '/github.js':['github.js','text/javascript; charset=utf-8'] };
-for(const js of ['stage.js','collection-ui.js','collector.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
+for(const js of ['stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
+files['/soundtrack.css']=['soundtrack.css','text/css; charset=utf-8'];
 const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
   'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 };
-export function createServer(fetchStats = (login,year,zone)=>collect(login,year,zone,{token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500})) {
+export function createServer(fetchStats = (login,year,zone)=>collect(login,year,zone,{token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500}), calendarProvider=(login,year)=>profileCalendar(login,year,{token:process.env.GITRHYTHM_PROFILE_TOKEN})) {
+  const origins=[process.env.GITRHYTHM_FRONTEND_ORIGIN,process.env.GITRHYTHM_APP_ORIGIN].filter(Boolean);
+  const soundtrack=createSoundtrackHandler({allowedOrigins:origins});
   const cache = new Map(), inflight = new Map();
   const json=(res,code,data,extra={})=>{res.writeHead(code,{...secureHeaders,'content-type':'application/json; charset=utf-8','cache-control':'no-store',...extra});res.end(JSON.stringify(data));};
   return http.createServer(async (req,res)=>{
     try {
-      if (!parseMethods.has(req.method)) return json(res,405,{error:'Método não permitido.'},{allow:'GET, HEAD'});
       if (req.url.length>2048) return json(res,414,{error:'URL longa demais.'});
       const url = new URL(req.url,'http://localhost');
+      if(url.pathname==='/api/soundtrack')return await soundtrack(req,res);
+      if (!parseMethods.has(req.method)) return json(res,405,{error:'Método não permitido.'},{allow:'GET, HEAD'});
+      if (url.pathname==='/healthz')return json(res,200,{status:'ok'});
+      if(url.pathname==='/api/profile-calendar' && req.method==='GET'){
+        const origin=req.headers.origin, allowed=process.env.GITRHYTHM_FRONTEND_ORIGIN;
+        const sameOrigin=origin&&((origin==='https://'+req.headers.host)||(origin==='http://'+req.headers.host));
+        if(origin&&!sameOrigin&&origin!==allowed)return json(res,403,{error:'Origem não permitida.'});
+        const cors=origin&&origin===allowed?{'access-control-allow-origin':origin,'vary':'Origin'}:{};
+        const login=url.searchParams.get('login'),year=Number(url.searchParams.get('year'));
+        if(!validation(login,year,'UTC')||year>new Date().getUTCFullYear())return json(res,400,{error:'Usuário ou ano inválido.'},cors);
+        const key='calendar|'+login.toLowerCase()+'|'+year,hit=cache.get(key);
+        if(hit&&hit.expires>Date.now())return json(res,200,hit.value,cors);
+        if(!inflight.has(key)&&inflight.size>=2)return json(res,503,{error:'Outras consultas estão em andamento.'},cors);
+        if(!inflight.has(key))inflight.set(key,Promise.resolve().then(()=>calendarProvider(login,year)).then(value=>{
+          if(cache.size>=32)cache.delete(cache.keys().next().value);
+          cache.set(key,{value,expires:Date.now()+900000});return value;
+        }).finally(()=>inflight.delete(key)));
+        try{return json(res,200,await inflight.get(key),cors);}
+        catch(e){const msg=e.message==='missing'?'Usuário não encontrado.':'Calendário do perfil indisponível. Nenhum dado privado foi consultado pelo mapa de horários.';return json(res,e.message==='missing'?404:503,{error:msg},cors);}
+      }
       if (url.pathname==='/api/activity' && req.method==='GET') {
         const login=url.searchParams.get('login'), rawYear=url.searchParams.get('year'), zone=url.searchParams.get('zone')||'America/Sao_Paulo';
         if (!validation(login,rawYear,zone)) return json(res,400,{error:'Informe um usuário GitHub, ano e fuso horário válidos.'});

@@ -1,3 +1,5 @@
+import { mountSoundtrack } from './soundtrack.js';
+import { createProfilePanel } from './profile-panel.js';
 import { collection } from './collection-ui.js';
 import { mountStage } from './stage.js';
 import { collect,validation } from './github.js';
@@ -8,6 +10,13 @@ const n=new Date().getFullYear(), form=el('search'), year=el('year'), zone=el('z
 for(let y=n;y>=2008;y--)year.add(new Option(y,y));
 const requestedMode=new URLSearchParams(location.search).get('mode');
 const staticMode=requestedMode==='static'||(requestedMode!=='server'&&document.querySelector('meta[name=gitrhythm-runtime]')?.content!=='server');
+function configuredSoundtrack() {
+ if(!staticMode)return './api/soundtrack';
+ const cfg=document.querySelector('meta[name=gitrhythm-soundtrack-api]')?.content;
+ if(cfg)try{const u=new URL(cfg);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href;}catch{}
+ return null;
+}
+const profile=createProfilePanel(el('profile-calendar'),staticMode);
 const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones=[...new Set(['America/Sao_Paulo',localZone,'UTC',...(Intl.supportedValuesOf?.('timeZone')||[])])];
 for(const z of zones)zone.add(new Option(z.replaceAll('_',' '),z));
@@ -99,9 +108,9 @@ function render(data) {
  const parts=[summary];
  if(data.partial){const list=make('div','warning','Coleta parcial. '+data.warnings.join(' '));parts.push(list);}
  if(!s.total)parts.push(make('div','warning','Nenhum commit público indexado neste recorte. Isso não significa que a pessoa não trabalhou ou não contribuiu.'));
- const kit=collection(data,s);
- results.replaceChildren(...parts,tabs,...panes,player,kit.root,method);results.hidden=false;
- const stopStage=mountStage(stage,s);dispose=()=>{stopStage();kit.dispose();};
+ const kit=collection(data,s),sound=make('div','soundtrack-host');
+ results.replaceChildren(...parts,tabs,...panes,player,sound,kit.root,method);results.hidden=false;
+ const stopStage=mountStage(stage,s);const stopMusic=mountSoundtrack(sound,{apiURL:configuredSoundtrack(),year:data.year,zone:data.zone,commits:data.records,partial:data.partial,enabled:data.source!=='demo'});dispose=()=>{stopStage();kit.dispose();stopMusic();};
 }
 async function download(data,s) {
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=900;
@@ -120,12 +129,13 @@ async function download(data,s) {
  line('Padrão observado de registros, não horas trabalhadas.',86,820,19,muted,'600');
  canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=make('a');a.href=url;a.download='gitrhythm-'+data.year+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
 }
-const showDemo=()=>{status.textContent='';status.className='';render(demo(+year.value,zone.value));};
+const showDemo=()=>{profile.reset();status.textContent='';status.className='';render(demo(+year.value,zone.value));};
 let revision=0;
 el('demo').addEventListener('click',()=>{revision++;submit.disabled=false;showDemo();results.scrollIntoView({block:"start"});});
 form.addEventListener('submit',async e=>{
- e.preventDefault();const id=++revision;
+ e.preventDefault();dispose();dispose=()=>{};const id=++revision;
  const login=el('login').value.trim();
+ if(validation(login,+year.value,zone.value))void profile.load(login,+year.value);else profile.reset();
  status.className='';status.textContent='Consultando o GitHub. Se houver muitos commits, a paginação pode levar até alguns minutos.';
  submit.disabled=true;results.hidden=true;
  try {
@@ -139,7 +149,7 @@ form.addEventListener('submit',async e=>{
    if(!res.ok)throw new Error(data.error||'Não foi possível concluir a consulta.');
   }
   if(id!==revision)return;
-  status.textContent='';render(data);results.scrollIntoView({block:'start'});
+  status.textContent='';render(data);(el('profile-calendar').hidden?results:el('profile-calendar')).scrollIntoView({block:'start'});
  } catch(error){if(id!==revision)return;status.className='error';status.textContent=error.message;}
  finally {if(id===revision)submit.disabled=false;}
 });

@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!package.json
+!server.mjs
+!profile-calendar.mjs
+!public-calendar-source.mjs
+!lib/
+!lib/*.mjs
+!public/
+!public/*.js
+!public/*.css
+!public/index.html
