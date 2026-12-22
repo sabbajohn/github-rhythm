@@ -1,3 +1,4 @@
+import { localPanel } from './local-panel.js';
 import { mountSoundtrack } from './soundtrack.js';
 import { createProfilePanel } from './profile-panel.js';
 import { collection } from './collection-ui.js';
@@ -16,6 +17,7 @@ function configuredSoundtrack() {
  if(cfg)try{const u=new URL(cfg);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash)return u.href;}catch{}
  return null;
 }
+localPanel(el('local-analysis'));
 const profile=createProfilePanel(el('profile-calendar'),staticMode);
 const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones=[...new Set(['America/Sao_Paulo',localZone,'UTC',...(Intl.supportedValuesOf?.('timeZone')||[])])];

@@ -8,7 +8,7 @@ import { collect, validation, messages } from './public/github.js';
 export { collect, validation } from './public/github.js';
 const parseMethods = new Set(['GET','HEAD']);
 const files = { '/':['index.html','text/html; charset=utf-8'], '/style.css':['style.css','text/css; charset=utf-8'], '/app.js':['app.js','text/javascript; charset=utf-8'], '/stats.js':['stats.js','text/javascript; charset=utf-8'], '/github.js':['github.js','text/javascript; charset=utf-8'] };
-for(const js of ['stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
+for(const js of ['stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js','local-panel.js','local-summary.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
 files['/soundtrack.css']=['soundtrack.css','text/css; charset=utf-8'];
 const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
