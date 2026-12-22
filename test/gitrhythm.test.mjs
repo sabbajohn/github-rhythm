@@ -22,7 +22,7 @@ test('only attributed public commits; de-duplicates SHA; local author dates resp
   assert.match(url.searchParams.get('q'),/author:Octocat is:public author-date:/);
   return res({total_count:values.length,items:values,incomplete_results:false});
  }});
- assert.deepEqual(r.records,[{date:'2026-01-01',minute:3},{date:'2026-10-10',minute:1326},{date:'2026-12-31',minute:1410}]);
+ assert.deepEqual(r.records,[{date:'2026-01-01',minute:3,authoredAt:'2026-01-01T03:03:00.000Z'},{date:'2026-10-10',minute:1326,authoredAt:'2026-10-11T01:06:00.000Z'},{date:'2026-12-31',minute:1410,authoredAt:'2027-01-01T02:30:00.000Z'}]);
  assert.equal(r.partial,false); assert(!JSON.stringify(r).includes('never'));assert(!JSON.stringify(r).includes('sha'));
 });
 test('splits searches hitting the 1,000 cap and handles pagination',async()=>{

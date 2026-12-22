@@ -21,7 +21,10 @@ test('range search pads UTC and retains only in-range authored local days, cappe
  if(u.pathname.startsWith('/users'))return Response.json({login:'tester'});
  assert.match(u.searchParams.get('q'),/2024-12-29\.\.2025-01-03/);
  return Response.json({total_count:101,items:dates.map((date,i)=>({sha:String(i).padStart(40,'0'),author:{login:'tester'},repository:{private:false},commit:{author:{date}}}))});}});
- assert.deepEqual(res.records,[{date:r.from,minute:0},{date:r.to,minute:1439}]);assert.equal(res.partial,true);assert.deepEqual(res.range,r);
+ assert.deepEqual(res.records,[{date:r.from,minute:0,authoredAt:'2024-12-31T03:00:00.000Z'},{date:r.to,minute:1439,authoredAt:'2025-01-02T02:59:00.000Z'}]);assert.equal(res.partial,true);assert.deepEqual(res.range,r);
+ const music=[{artist:'A',track:'Perto',scrobbledAtMs:Date.parse('2024-12-31T03:25:00Z')},{artist:'A',track:'Distante',scrobbledAtMs:Date.parse('2024-12-31T05:00:00Z')}];
+ const result=analyzeSoundtrack(music,{year:2024,range:r,zone:'America/Sao_Paulo',commits:res.records});
+ assert.equal(result.mode,'window');assert.equal(result.matched,1);
 });
 test('Last.fm request bound to selected dates and locally filtered with midnight padding',async()=>{
  const raw=['2024-12-31T02:59:00Z','2024-12-31T03:00:00Z','2025-01-02T02:59:00Z','2025-01-02T03:00:00Z'];

@@ -58,7 +58,7 @@ export async function collect(login, year, zone, {
       const p = Object.fromEntries(formatter.formatToParts(dt).map(({type,value})=>[type,value]));
       const localDay=p.year+'-'+p.month+'-'+p.day;
       if (range?localDay<range.from||localDay>range.to:+p.year!==year) continue;
-      observed.set(item.sha, { date:p.year+'-'+p.month+'-'+p.day, minute:+p.hour*60 + +p.minute });
+      observed.set(item.sha, { date:p.year+'-'+p.month+'-'+p.day, minute:+p.hour*60 + +p.minute, authoredAt:dt.toISOString() });
     }
   }
   async function search(start, end, page = 1) {
