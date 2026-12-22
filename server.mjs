@@ -1,3 +1,4 @@
+import {createPrivateGithubHandler} from './experimental/github-app/handler.mjs';
 import {period} from "./public/period.js";
 import http from 'node:http';
 import {profileCalendar} from './profile-calendar.mjs';
@@ -15,15 +16,26 @@ const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
   'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 };
+function privateGithubFromEnv(env=process.env){
+  if(env.GITRHYTHM_PRIVATE_GITHUB_APP!=='1')return null;
+  try{return createPrivateGithubHandler({
+    appOrigin:env.GITRHYTHM_APP_ORIGIN,clientId:env.GITRHYTHM_GITHUB_APP_CLIENT_ID,
+    clientSecret:env.GITRHYTHM_GITHUB_APP_CLIENT_SECRET,appId:Number(env.GITRHYTHM_GITHUB_APP_ID),
+    appSlug:env.GITRHYTHM_GITHUB_APP_SLUG||undefined
+  });}catch{return null;}
+}
 export function createServer(fetchStats = (login,year,zone,range)=>collect(login,year,zone,{range,token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500}), calendarProvider=(login,year)=>profileCalendar(login,year,{token:process.env.GITRHYTHM_PROFILE_TOKEN})) {
   const origins=[process.env.GITRHYTHM_FRONTEND_ORIGIN,process.env.GITRHYTHM_APP_ORIGIN].filter(Boolean);
   const soundtrack=createSoundtrackHandler({allowedOrigins:origins});
+  const privateGithub=privateGithubFromEnv();
   const cache = new Map(), inflight = new Map();
   const json=(res,code,data,extra={})=>{res.writeHead(code,{...secureHeaders,'content-type':'application/json; charset=utf-8','cache-control':'no-store',...extra});res.end(JSON.stringify(data));};
-  return http.createServer(async (req,res)=>{
+  const server=http.createServer(async (req,res)=>{
     try {
       if (req.url.length>2048) return json(res,414,{error:'URL longa demais.'});
       const url = new URL(req.url,'http://localhost');
+      if(privateGithub&&(url.pathname===privateGithub.route||url.pathname.startsWith(privateGithub.route+'/')))
+        return await privateGithub.handler(req,res);
       if(url.pathname==='/api/soundtrack')return await soundtrack(req,res);
       if (!parseMethods.has(req.method)) return json(res,405,{error:'Método não permitido.'},{allow:'GET, HEAD'});
       if (url.pathname==='/healthz')return json(res,200,{status:'ok'});
@@ -71,6 +83,8 @@ export function createServer(fetchStats = (login,year,zone,range)=>collect(login
       json(res,status,{error:messages[e.code]||'Não foi possível concluir a consulta.',retryAfter:e.retry??null},e.retry?{'retry-after':String(e.retry)}:{});
     }
   });
+  if(privateGithub)server.once('close',()=>{void privateGithub.shutdown();});
+  return server;
 }
 if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const port=Number(process.env.PORT ?? 4173), host=process.env.HOST || '127.0.0.1';

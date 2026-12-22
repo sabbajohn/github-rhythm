@@ -3,6 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=4173 HOST=0.0.0.0
 COPY --chown=node:node ./server.mjs ./profile-calendar.mjs ./public-calendar-source.mjs ./
 COPY --chown=node:node ./lib/ ./lib/
+COPY --chown=node:node ./experimental/github-app/ ./experimental/github-app/
 COPY --chown=node:node ./public/ ./public/
 COPY --chown=node:node ./package.json ./
 USER node

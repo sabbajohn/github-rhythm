@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>GitRhythm · Análise privada</title>
+<script type="module" src="/private/github-app/browser.js"></script>
+</head>
+<body>
+<main>
+<h1>Análise privada · GitHub</h1>
+<p>Esta etapa é opcional e separada do mapa público. No GitHub, instale o aplicativo em <strong>apenas repositórios selecionados</strong>. Depois, escolha aqui quais repositórios entram nesta execução.</p>
+<p>A permissão <strong>Contents: read</strong> permite tecnicamente ler arquivos desses repositórios. Nesta análise só consultamos o histórico e usamos autoria, data e identificadores internos para evitar duplicatas. Não consultamos arquivos, diffs nem patches. O resultado tem apenas contagens por dia e hora; nada é publicado, gravado ou adicionado aos cartões públicos.</p>
+<p id="install" hidden><a id="install-link" rel="noreferrer">Instalar no GitHub</a>. Escolha <strong>Only select repositories</strong>. Depois volte a esta página.</p>
+<form id="connect">
+<label><input id="consent" type="checkbox" required> Entendi a permissão de leitura e autorizo uma consulta limitada aos repositórios que eu selecionar.</label>
+<p><button type="submit">Continuar no GitHub</button></p>
+</form>
+<form id="choose" hidden>
+<fieldset id="repos"><legend>Repositórios privados para esta análise</legend></fieldset>
+<p><label>Data inicial <input id="start" type="date" required></label></p>
+<p><label>Data final <input id="end" type="date" required></label></p>
+<p><label>Fuso horário <input id="zone" required maxlength="64"></label></p>
+<button id="analyze" type="submit">Analisar os selecionados</button>
+<button id="disconnect" type="button">Cancelar e desconectar</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="results" aria-label="Agregados privados"></section>
+<p><a href="https://github.com/settings/installations" rel="noreferrer">Remover a instalação pelo GitHub</a> · <a href="/">Voltar à análise pública</a></p>
+</main>
+</body>
+</html>
