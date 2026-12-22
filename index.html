@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Uma retrospectiva visual dos seus commits públicos, com calendário, horários e cartão compartilhável.">
+<title>GitRhythm — Seu ano em commits</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="./" aria-label="GitRhythm, página inicial"><span class="logo">▦</span> GitRhythm<span class="dot">.</span></a><span class="eyebrow">RETROSPECTIVA DE CÓDIGO</span></header>
+<main>
+<section class="hero panel">
+<div class="hero-copy"><p class="kicker"><span class="status-dot"></span> SEU ANO EM COMMITS</p><h1>Todo dev tem<br>seu <em>ritmo.</em></h1><p>Veja os dias, horários e pequenas sequências que marcaram seu ano no GitHub.</p></div>
+<div class="art" aria-hidden="true"><span class="orbit"></span><div class="pixels"></div><span class="art-mark">✦</span></div>
+<form id="search">
+<label class="user-field" for="login">Usuário GitHub <input id="login" name="login" placeholder="seu-usuario" maxlength="39" autocomplete="username" required></label>
+<label for="year">Ano <select id="year" name="year"></select></label>
+<label for="zone">Fuso horário <select id="zone" name="zone"></select></label>
+<button id="submit" type="submit">Ver meu ritmo <span aria-hidden="true">↗</span></button>
+</form>
+<div class="under-form"><button class="ghost" id="demo" type="button">Ver exemplo</button><span>Sem login. Só commits públicos indexados.</span></div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="results" aria-label="Sua retrospectiva" hidden></section>
+</main>
+<footer><strong>GitRhythm.</strong><span>Projeto independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Como funciona a busca ↗</a></footer>
+</body>
+</html>
