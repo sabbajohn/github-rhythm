@@ -6,8 +6,8 @@ export function collection(data,stats){
  const m=milestones(stats),key=storageKey(data),cur=snapshot(m);
  let saved=null,store;
  try{store=window.localStorage;saved=readSnapshot(store.getItem(key),m);}catch{}
- const heading=mk('h3','','Coleção de selos.'),count=m.filter(x=>x.earned).length;
- shelf.append(mk('p','track','BÔNUS  /  CLUBE DO DISCO'),heading,mk('p','sub',count+' de '+m.length+' selos observados. Cada selo tem uma regra aberta; nenhum mede produtividade.'));
+ const heading=mk('h3','','Marcos do GitRhythm.'),count=m.filter(x=>x.earned).length;
+ shelf.append(mk('p','track','BÔNUS  /  CLUBE DO DISCO'),heading,mk('p','sub',count+' de '+m.length+' selos observados. Estes marcos são calculados pelo GitRhythm. Não são conquistas oficiais do GitHub nem medem produtividade.'));
  if(data.partial)shelf.append(mk('p','sub','Amostra parcial: o que ainda não apareceu pode estar fora da coleta.'));
  for(const x of m){
   const tile=mk('article','seal '+(x.earned?'earned':'locked'));

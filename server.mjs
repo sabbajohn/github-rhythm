@@ -1,3 +1,4 @@
+import {achievementHandler} from './lib/achievements.mjs';
 import {period} from "./public/period.js";
 import http from 'node:http';
 import {profileCalendar} from './profile-calendar.mjs';
@@ -9,7 +10,7 @@ import { collect, validation, messages } from './public/github.js';
 export { collect, validation } from './public/github.js';
 const parseMethods = new Set(['GET','HEAD']);
 const files = { '/':['index.html','text/html; charset=utf-8'], '/style.css':['style.css','text/css; charset=utf-8'], '/app.js':['app.js','text/javascript; charset=utf-8'], '/stats.js':['stats.js','text/javascript; charset=utf-8'], '/github.js':['github.js','text/javascript; charset=utf-8'] };
-for(const js of ['period.js','stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js','local-panel.js','local-summary.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
+for(const js of ['achievements.js','period.js','stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js','local-panel.js','local-summary.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
 files['/soundtrack.css']=['soundtrack.css','text/css; charset=utf-8'];
 const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
@@ -17,6 +18,7 @@ const secureHeaders = {
 };
 export function createServer(fetchStats = (login,year,zone,range)=>collect(login,year,zone,{range,token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500}), calendarProvider=(login,year)=>profileCalendar(login,year,{token:process.env.GITRHYTHM_PROFILE_TOKEN})) {
   const origins=[process.env.GITRHYTHM_FRONTEND_ORIGIN,process.env.GITRHYTHM_APP_ORIGIN].filter(Boolean);
+  const achievements=achievementHandler();
   const soundtrack=createSoundtrackHandler({allowedOrigins:origins});
   const cache = new Map(), inflight = new Map();
   const json=(res,code,data,extra={})=>{res.writeHead(code,{...secureHeaders,'content-type':'application/json; charset=utf-8','cache-control':'no-store',...extra});res.end(JSON.stringify(data));};
@@ -26,6 +28,7 @@ export function createServer(fetchStats = (login,year,zone,range)=>collect(login
       const url = new URL(req.url,'http://localhost');
       if(url.pathname==='/api/soundtrack')return await soundtrack(req,res);
       if (!parseMethods.has(req.method)) return json(res,405,{error:'Método não permitido.'},{allow:'GET, HEAD'});
+      if(req.method==='GET'&&url.pathname==='/api/achievements')return await achievements(req,res,url,secureHeaders);
       if (url.pathname==='/healthz')return json(res,200,{status:'ok'});
       if(url.pathname==='/api/profile-calendar' && req.method==='GET'){
         const origin=req.headers.origin, allowed=process.env.GITRHYTHM_FRONTEND_ORIGIN;

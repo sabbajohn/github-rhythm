@@ -43,7 +43,7 @@ export function svgCard(d,s,kind='ritmo'){
   art+=t(30,218,'00h',12)+t(193,218,'06h',12)+t(358,218,'12h',12)+t(522,218,'18h',12)+t(649,218,'23h',12);
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" width="720" height="310" role="img" aria-labelledby="title desc"><title id="title">'+esc(title)+'</title><desc id="desc">'+esc(desc)+'</desc>'+overlay+
- t(30,32,'GITRHYTHM RECORDS   /   '+(stamp?'COLEÇÃO DE SELOS':'PERFIL SONORO'),14,'#bfe79d',800)+t(30,58,'@'+d.login+'  /  '+d.year,20)+line+
+ t(30,32,'GITRHYTHM RECORDS   /   '+(stamp?'MARCOS DO GITRHYTHM':'PERFIL SONORO'),14,'#bfe79d',800)+t(30,58,'@'+d.login+'  /  '+d.year,20)+line+
  t(30,98,stamp?earned+' de 6 selos neste recorte':format(s.total)+' commits   /   '+format(s.active)+' dias ativos',21)+art+
  t(30,257,badgeInfo(d)+'  ·  '+d.zone,12,'#c2d2bd')+t(30,283,'Retrato dos registros, não das horas trabalhadas.',13,'#c2d2bd')+'</svg>';
 }

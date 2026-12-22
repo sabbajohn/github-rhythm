@@ -1,3 +1,4 @@
+import {badgePanel} from './achievements.js';
 import {period,yearsOf,monthPeak,iso} from './period.js';
 import { localPanel } from './local-panel.js';
 import { mountSoundtrack } from './soundtrack.js';
@@ -25,6 +26,7 @@ mode.onchange=selectPeriod;selectPeriod();
 function selected(){return mode.value==='range'?period(from.value,to.value):null;}
 const periodName=d=>d.range?d.range.from+' a '+d.range.to:String(d.year);
 localPanel(el('local-analysis'));
+const badges=badgePanel(el('official-badges'),staticMode);
 const profile=createProfilePanel(el('profile-calendar'),staticMode);
 const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones=[...new Set(['America/Sao_Paulo',localZone,'UTC',...(Intl.supportedValuesOf?.('timeZone')||[])])];
@@ -143,15 +145,15 @@ async function download(data,s) {
  line('Padrão observado de registros, não horas trabalhadas.',86,820,19,muted,'600');
  canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=make('a');a.href=url;a.download='gitrhythm-'+periodName(data).replaceAll(' ','-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
 }
-const showDemo=()=>{profile.reset();status.textContent='';status.className='';let range;try{range=selected();}catch(e){status.textContent=e.message;return;}if(!range){render(demo(+year.value,zone.value));return;}const all=yearsOf(range).map(y=>demo(y,zone.value));render({...all[0],range,records:all.flatMap(d=>d.records).filter(d=>d.date>=range.from&&d.date<=range.to)});};
+const showDemo=()=>{profile.reset();badges.reset();status.textContent='';status.className='';let range;try{range=selected();}catch(e){status.textContent=e.message;return;}if(!range){render(demo(+year.value,zone.value));return;}const all=yearsOf(range).map(y=>demo(y,zone.value));render({...all[0],range,records:all.flatMap(d=>d.records).filter(d=>d.date>=range.from&&d.date<=range.to)});};
 let revision=0;
 el('demo').addEventListener('click',()=>{revision++;submit.disabled=false;showDemo();results.scrollIntoView({block:"start"});});
 form.addEventListener('submit',async e=>{
  e.preventDefault();dispose();dispose=()=>{};const id=++revision;
  const login=el('login').value.trim();
- let range;try{range=selected();}catch(e){profile.reset();results.hidden=true;submit.disabled=false;status.textContent=e.message;return;}
+ let range;try{range=selected();}catch(e){profile.reset();badges.reset();results.hidden=true;submit.disabled=false;status.textContent=e.message;return;}
  const y=range?Number(range.from.slice(0,4)):+year.value;
- if(validation(login,y,zone.value))void profile.load(login,y,range);else profile.reset();
+ if(validation(login,y,zone.value)){void profile.load(login,y,range);void badges.load(login);}else{profile.reset();badges.reset();}
  status.className='';status.textContent='Consultando o GitHub. Se houver muitos commits, a paginação pode levar até alguns minutos.';
  submit.disabled=true;results.hidden=true;
  try {

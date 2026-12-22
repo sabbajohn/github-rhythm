@@ -214,3 +214,5 @@ footer a{margin-left:0}
 .local-privacy{margin:20px 0;padding:12px 16px;border:1px dashed var(--rule);border-radius:8px}.local-privacy summary{cursor:pointer;font-weight:700;min-height:32px}.local-privacy details[open]>summary{margin-bottom:8px}.local-privacy label{margin:12px 0;max-width:430px}.local-privacy [type=file]{height:auto;min-height:44px;padding:8px}.local-privacy code{display:block;overflow-wrap:anywhere;background:#ede9dd;padding:10px}.local-privacy details details{margin-top:12px}.local-privacy .local-stage{margin-top:14px}.local-privacy .sub{margin:5px 0 10px}
 
 #search{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));align-items:end}#search [hidden]{display:none!important}.range-help{max-width:82ch;margin:15px 0;font-size:.84rem}.year-mark{font-size:.82rem;margin:1.25rem 0 .45rem;font-variant-numeric:tabular-nums}
+
+.badge-shelf{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.badge-shelf li{display:flex;align-items:center;gap:.6em;padding:.5em .85em;background:#21372c;color:#f9f4e8;border-radius:1.5em}.badge-shelf strong{color:#c9ee9c}#official-badges code{overflow-wrap:anywhere}
