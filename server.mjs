@@ -1,3 +1,4 @@
+import {period} from "./public/period.js";
 import http from 'node:http';
 import {profileCalendar} from './profile-calendar.mjs';
 import {createSoundtrackHandler} from './lib/lastfm.mjs';
@@ -8,13 +9,13 @@ import { collect, validation, messages } from './public/github.js';
 export { collect, validation } from './public/github.js';
 const parseMethods = new Set(['GET','HEAD']);
 const files = { '/':['index.html','text/html; charset=utf-8'], '/style.css':['style.css','text/css; charset=utf-8'], '/app.js':['app.js','text/javascript; charset=utf-8'], '/stats.js':['stats.js','text/javascript; charset=utf-8'], '/github.js':['github.js','text/javascript; charset=utf-8'] };
-for(const js of ['stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js','local-panel.js','local-summary.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
+for(const js of ['period.js','stage.js','collection-ui.js','collector.js','profile-panel.js','profile-card.js','soundtrack.js','local-panel.js','local-summary.js'])files['/'+js]=[js,'text/javascript; charset=utf-8'];
 files['/soundtrack.css']=['soundtrack.css','text/css; charset=utf-8'];
 const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
   'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 };
-export function createServer(fetchStats = (login,year,zone)=>collect(login,year,zone,{token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500}), calendarProvider=(login,year)=>profileCalendar(login,year,{token:process.env.GITRHYTHM_PROFILE_TOKEN})) {
+export function createServer(fetchStats = (login,year,zone,range)=>collect(login,year,zone,{range,token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500}), calendarProvider=(login,year)=>profileCalendar(login,year,{token:process.env.GITRHYTHM_PROFILE_TOKEN})) {
   const origins=[process.env.GITRHYTHM_FRONTEND_ORIGIN,process.env.GITRHYTHM_APP_ORIGIN].filter(Boolean);
   const soundtrack=createSoundtrackHandler({allowedOrigins:origins});
   const cache = new Map(), inflight = new Map();
@@ -46,11 +47,13 @@ export function createServer(fetchStats = (login,year,zone)=>collect(login,year,
       if (url.pathname==='/api/activity' && req.method==='GET') {
         const login=url.searchParams.get('login'), rawYear=url.searchParams.get('year'), zone=url.searchParams.get('zone')||'America/Sao_Paulo';
         if (!validation(login,rawYear,zone)) return json(res,400,{error:'Informe um usuário GitHub, ano e fuso horário válidos.'});
-        const year=+rawYear, key=[login.toLowerCase(),year,zone].join('|');
+        let range=null;
+        if(url.searchParams.has('from')||url.searchParams.has('to'))try{range=period(url.searchParams.get('from'),url.searchParams.get('to'));}catch(e){return json(res,400,{error:e.message});}
+        const year=+rawYear, key=[login.toLowerCase(),year,zone,range?.from||'',range?.to||''].join('|');
         const hit=cache.get(key);
         if (hit && hit.expires>Date.now()) return json(res,200,hit.value);
         if (!inflight.has(key) && inflight.size>=2) return json(res,503,{error:'Há outras consultas em andamento. Tente novamente em instantes.'},{'retry-after':'10'});
-        if (!inflight.has(key)) inflight.set(key,Promise.resolve().then(()=>fetchStats(login,year,zone)).then(value=>{
+        if (!inflight.has(key)) inflight.set(key,Promise.resolve().then(()=>fetchStats(login,year,zone,range)).then(value=>{
           if (cache.size>=32) cache.delete(cache.keys().next().value);
           cache.set(key,{value,expires:Date.now()+(value.partial?60e3:15*60e3)});
           return value;

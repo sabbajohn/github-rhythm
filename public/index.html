@@ -20,14 +20,18 @@
 <section class="splash" aria-labelledby="headline"><div class="intro"><p class="eyebrow"><span class="line"></span> RETROSPECTIVA GITHUB</p><h1 id="headline">Seu código<br>tem <em>ritmo.</em></h1><p class="lede">Cada commit deixa uma marca. Dê o play e descubra a que horas, dias e meses seu código mais pulsou.</p><div class="actions"><a class="primary" href="#search">Criar meu álbum <span aria-hidden="true">↘</span></a><button class="plain" id="demo" type="button"><span aria-hidden="true">▷</span> Ver o exemplo</button></div></div>
 <div class="art" aria-label="Capa ilustrativa de um disco GitRhythm"><div class="record"><div class="labeldisc"></div></div><div class="sleeve"><div class="sleeve-top">GITRHYTHM RECORDS<span>33⅓ RPM</span></div><div class="soundmark" aria-hidden="true"></div><div class="sleeve-name">Commit<br><i>sessions.</i></div><div class="sleeve-bottom"><span>G/R — 01</span><b>✳</b></div></div><div class="stamp">SIDE<br><strong>A</strong></div></div>
 </section>
-<section class="console" aria-label="Gerar retrospectiva"><div class="console-label"><b class="eyebrow">01 / NA MESA</b><span>Sem login · só commits públicos</span></div><form id="search" tabindex="-1">
+<section class="console" aria-label="Gerar retrospectiva"><div class="console-label"><b class="eyebrow">01 / NA MESA</b><span>Sem login · perfil público + horários observáveis</span></div><form id="search" tabindex="-1">
 <label for="login">Usuário GitHub <input id="login" name="login" placeholder="seu-usuario" maxlength="39" autocomplete="username" required></label>
-<label for="year">Ano <select id="year" name="year"></select></label>
+<label for="period-mode">Período <select id="period-mode"><option value="year">Ano completo</option><option value="range">Intervalo exato</option></select></label>
+<label id="year-label" for="year">Ano <select id="year" name="year"></select></label>
+<label id="date-start" for="from" hidden>De <input type="date" id="from" min="2008-01-01"></label>
+<label id="date-end" for="to" hidden>Até (inclusive) <input type="date" id="to" min="2008-01-01"></label>
 <label for="zone">Fuso horário <select id="zone" name="zone"></select></label>
 <button id="submit" class="primary" type="submit">Gerar retrospectiva <span aria-hidden="true">→</span></button></form>
-<p id="status" role="status" aria-live="polite"></p></section>
-<section id="local-analysis" class="local-privacy" aria-label="Análise privada opcional"></section>
-<section id="profile-calendar" class="profile-calendar" hidden aria-label="Contribuições do perfil GitHub"></section>
+<p class="sub range-help">Sem login: veja os horários dos commits públicos e, separadamente, os totais diários que o GitHub exibe, inclusive contribuições privadas anônimas se o perfil permitir. Elas não revelam horários. Escolha um ano ou até cinco anos entre duas datas.</p><p id="status" role="status" aria-live="polite"></p></section>
+
+
 <section id="results" aria-label="Sua retrospectiva" hidden></section>
-</main><footer><b>GitRhythm<span>.</span></b><span>Independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Sobre a busca ↗</a></footer>
+<section id="profile-calendar" class="profile-calendar" hidden aria-label="Contribuições do perfil GitHub"></section>
+<section id="local-analysis" class="local-privacy" aria-label="Análise privada opcional"></section></main><footer><b>GitRhythm<span>.</span></b><span>Independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Sobre a busca ↗</a></footer>
 </body></html>

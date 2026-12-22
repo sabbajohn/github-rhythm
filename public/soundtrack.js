@@ -38,16 +38,17 @@ function top(records, field) {
 }
 /** Compare scrobble timestamp (not inferred listening time) with observed commit author times.
  * If any in-scope commit lacks an exact instant, use only local dates for the whole comparison. */
-export function analyzeSoundtrack(records,{year,zone,commits=[],windowMinutes=30,partial=false}={}) {
+export function analyzeSoundtrack(records,{year,zone,range=null,commits=[],windowMinutes=30,partial=false}={}) {
   if (!Number.isInteger(year)||year<1||year>9999) throw new RangeError('Ano inválido.');
   if (!Number.isInteger(windowMinutes)||windowMinutes<1||windowMinutes>120) throw new RangeError('Janela inválida.');
   const local=localParts(zone), prefix=digits(year,4)+'-', days=new Set(), times=[];
+  const contains=d=>range?d>=range.from&&d<=range.to:d.startsWith(prefix);
   let withoutTime=0, observedCommits=0;
   for (const r of commits) {
     if (!r || typeof r!=='object') continue;
     const instant=utc(r.authoredAt,modern);
     const date=instant==null?r.date:local(instant).date;
-    if (!validDay(date)||!date.startsWith(prefix)) continue;
+    if (!validDay(date)||!contains(date)) continue;
     days.add(date); observedCommits++;
     if (instant==null) withoutTime++;else times.push(instant);
   }
@@ -57,7 +58,7 @@ export function analyzeSoundtrack(records,{year,zone,commits=[],windowMinutes=30
   for (const r of records) {
     if (!Number.isSafeInteger(r?.scrobbledAtMs)||r.scrobbledAtMs<0||r.scrobbledAtMs>8.64e15||typeof r.artist!=='string'||typeof r.track!=='string') continue;
     const {date,hour}=local(r.scrobbledAtMs);
-    if (!date.startsWith(prefix)) continue;
+    if (!contains(date)) continue;
     plays.push(r); playDays.add(date);
     if (hour<5) late.push(r);
     if (mode==='window' ? nearby(times,r.scrobbledAtMs,windowMinutes*MIN) : days.has(date)) {
@@ -90,13 +91,13 @@ export const soundtrackErrors=Object.freeze({
 });
 
 /** apiURL must come from trusted application configuration, never query parameters/user input. */
-export function mountSoundtrack(host,{apiURL='/api/soundtrack',year,zone,commits=[],partial=false,enabled=true}={}) {
+export function mountSoundtrack(host,{apiURL='/api/soundtrack',year,zone,range=null,commits=[],partial=false,enabled=true}={}) {
   const doc=host.ownerDocument, section=node(doc,'section',null,'soundtrack');
   const disclosure=node(doc,'details');
   disclosure.append(node(doc,'summary',null,'soundtrack-title'));
   disclosure.firstChild.append(node(doc,'span','FAIXA EXTRA · OPCIONAL','soundtrack-kicker'),node(doc,'strong','Sua trilha sonora'));
   const panel=node(doc,'div',null,'soundtrack-body');
-  panel.append(node(doc,'p','Digite seu usuário público do Last.fm para cruzar os scrobbles com os commits observados no ano. A consulta não exige login e não entra nos cartões públicos.'));
+  panel.append(node(doc,'p','Digite seu usuário público do Last.fm para cruzar os scrobbles com os commits observados no período. A consulta não exige login e não entra nos cartões públicos.'));
   disclosure.append(panel);section.append(disclosure);host.replaceChildren(section);
   if(!apiURL||!enabled){panel.append(node(doc,'p',soundtrackErrors.disabled));return ()=>section.remove();}
   const form=node(doc,'form'),label=node(doc,'label','Usuário do Last.fm');
@@ -120,17 +121,17 @@ export function mountSoundtrack(host,{apiURL='/api/soundtrack',year,zone,commits
     box.append(list);return box;
   }
   function show(data) {
-    const s=analyzeSoundtrack(data.records,{year,zone,commits,partial});
+    const s=analyzeSoundtrack(data.records,{year,zone,range,commits,partial});
     const text=s.mode==='window'?'Scrobbles até '+s.windowMinutes+' min antes ou depois de um commit':
       s.mode==='day'?'Scrobbles no mesmo dia local de um commit observado':'Sem commits datados para comparar';
     const stats=node(doc,'dl',null,'soundtrack-metrics');
-    for(const [title,value] of [['Scrobbles no ano',s.total],['Na madrugada · 00h–04h59',s.madrugada],[text,s.mode==='none'?null:s.matched]]) {
+    for(const [title,value] of [[range?'Scrobbles no intervalo':'Scrobbles no ano',s.total],['Na madrugada · 00h–04h59',s.madrugada],[text,s.mode==='none'?null:s.matched]]) {
       const card=node(doc,'div');card.append(node(doc,'dt',title),node(doc,'dd',value==null?'—':showNumber(value)));stats.append(card);
     }
     output.append(stats);
-    const range=s.coverageStart?'Registros encontrados de '+day(s.coverageStart)+' a '+day(s.coverageEnd)+'. Isso não garante cobertura entre as datas.':'Nenhum scrobble público encontrado no ano e fuso selecionados.';
+    const coverage=s.coverageStart?'Registros encontrados de '+day(s.coverageStart)+' a '+day(s.coverageEnd)+'. Isso não garante cobertura entre as datas.':'Nenhum scrobble público encontrado no período e fuso selecionados.';
     const detail=s.mode==='day'?' Mesmo dia não significa escuta simultânea.':s.mode==='window'?' A comparação usa o horário registrado pelo Last.fm.':'';
-    output.append(node(doc,'p',range+detail+' O recorte não mede duração da escuta ou jornada de trabalho.'+(s.partial?' A coleta do GitHub está parcial.':'')));
+    output.append(node(doc,'p',coverage+detail+' O recorte não mede duração da escuta ou jornada de trabalho.'+(s.partial?' A coleta do GitHub está parcial.':'')));
     if(s.total) {
       const lists=node(doc,'div',null,'soundtrack-rankings');
       lists.append(showList(s.artists,'Artistas mais ouvidos'),showList(s.tracks,'Faixas mais ouvidas'));
@@ -150,7 +151,7 @@ export function mountSoundtrack(host,{apiURL='/api/soundtrack',year,zone,commits
     pending?.abort();const current=new AbortController();pending=current;
     reset.hidden=false;submit.disabled=true;output.replaceChildren();status.textContent='Consultando histórico público no Last.fm…';
     try {
-      const response=await fetch(apiURL,{method:'POST',body:JSON.stringify({login,year}),headers:{'content-type':'application/json'},cache:'no-store',credentials:'omit',signal:current.signal});
+      const response=await fetch(apiURL,{method:'POST',body:JSON.stringify({login,year,...(range?{range}:{})}),headers:{'content-type':'application/json'},cache:'no-store',credentials:'omit',signal:current.signal});
       const data=await response.json();
       if(current!==pending)return;
       if(!response.ok||!Array.isArray(data.records)) {

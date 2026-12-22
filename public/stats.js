@@ -5,10 +5,10 @@ export const time=minute=>minute==null?'—':String(Math.floor(minute/60)).padSt
 export const format=n=>new Intl.NumberFormat('pt-BR').format(n);
 const median=a=>{if(!a.length)return null;const s=a.toSorted((a,b)=>a-b),i=Math.floor(s.length/2);return s.length%2?s[i]:Math.round((s[i-1]+s[i])/2);};
 const peak=a=>a.some(Boolean)?a.indexOf(Math.max(...a)):null;
-export function stats(records,year) {
+export function stats(records,year,range=null) {
  const daysByDate=new Map(), hours=Array(24).fill(0), week=Array(7).fill(0), months=Array(12).fill(0), matrix=Array.from({length:7},()=>Array(24).fill(0));
  for(const {date,minute} of records) {
-  if(!date?.startsWith(year+'-')||!Number.isInteger(minute)||minute<0||minute>1439)continue;
+  if(typeof date!=='string'||(range?date<range.from||date>range.to:!date.startsWith(year+'-'))||!Number.isInteger(minute)||minute<0||minute>1439)continue;
   const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==date)continue;
   const weekday=(d.getUTCDay()+6)%7, h=Math.floor(minute/60);
   hours[h]++;week[weekday]++;months[d.getUTCMonth()]++;matrix[weekday][h]++;
@@ -20,7 +20,7 @@ export function stats(records,year) {
  const title=['Modo manhã','Modo tarde','Modo noite','Modo madrugada'];
  const highest=peak(groups), share=total?groups[highest]/total:0;
  const mode=!total?'Sem padrão observado':total<20||active<5?'Amostra pequena':share<.40?'Ritmo variado':title[highest];
- const start=Date.UTC(year,0,1), end=Date.UTC(year+1,0,1), days=[], offset=(new Date(start).getUTCDay()+6)%7;
+ const start=range?Date.parse(range.from):Date.UTC(year,0,1), end=range?Date.parse(range.to)+DAY:Date.UTC(year+1,0,1), days=[], offset=(new Date(start).getUTCDay()+6)%7;
  let streak=0,longest=0;
  for(let t=start;t<end;t+=DAY){
   const d=new Date(t).toISOString().slice(0,10), count=daysByDate.get(d)?.count??0;

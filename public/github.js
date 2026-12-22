@@ -1,3 +1,4 @@
+import {period} from "./period.js";
 const DAY = 864e5, PAGE = 100;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
@@ -22,8 +23,9 @@ function retryDelay(r) {
   return 60;
 }
 export async function collect(login, year, zone, {
- fetchImpl = fetch, pause = delay, now = new Date(), token = null, maxRequests = 60, interval = 2350, browser = false
+ fetchImpl = fetch, pause = delay, now = new Date(), token = null, maxRequests = 60, interval = 2350, browser = false, range=null
 } = {}) {
+  if(range)range=period(range.from,range.to,now);
   const observed = new Map();
   const warnings = new Set();
   let requests = 0, windows = 0, stopped = false, retryAfter = null;
@@ -54,7 +56,8 @@ export async function collect(login, year, zone, {
       const dt = new Date(item.commit?.author?.date);
       if (!Number.isFinite(+dt) || +dt > +now) continue;
       const p = Object.fromEntries(formatter.formatToParts(dt).map(({type,value})=>[type,value]));
-      if (+p.year !== year) continue;
+      const localDay=p.year+'-'+p.month+'-'+p.day;
+      if (range?localDay<range.from||localDay>range.to:+p.year!==year) continue;
       observed.set(item.sha, { date:p.year+'-'+p.month+'-'+p.day, minute:+p.hour*60 + +p.minute });
     }
   }
@@ -87,7 +90,7 @@ export async function collect(login, year, zone, {
     windows++;
   }
   // Inclui folga nos dois lados; depois retém somente o ano no fuso escolhido.
-  const start=Date.UTC(year,0,1)-DAY*2, end=Math.min(Date.UTC(year+1,0,1)+DAY, Math.floor(+now/DAY)*DAY+DAY);
+  const start=(range?Date.parse(range.from):Date.UTC(year,0,1))-2*DAY, end=Math.min((range?Date.parse(range.to)+DAY:Date.UTC(year+1,0,1))+DAY, Math.floor(+now/DAY)*DAY+DAY);
   if (start<=end) {
     try { await loadWindow(start,end); }
     catch (e) {
@@ -96,5 +99,5 @@ export async function collect(login, year, zone, {
       warnings.add(e.code==='rate' ? 'A coleta foi interrompida pelo limite de requisições; os números são parciais.' : 'O GitHub ficou indisponível durante a paginação; os números são parciais.');
     }
   }
-  return {login,year,zone, records:[...observed.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute), warnings:[...warnings], partial:warnings.size>0, retryAfter, asOf:now.toISOString(), source:'public-default-branch'};
+  return {login,year,zone,...(range?{range}:{}), records:[...observed.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.minute-b.minute), warnings:[...warnings], partial:warnings.size>0, retryAfter, asOf:now.toISOString(), source:'public-default-branch'};
 }
