@@ -89,21 +89,38 @@ O Dockerfile usa Node oficial, executa como usuário não-root, sem instalação
 
 Sem o token opcional, o Node consulta o **calendário público anônimo** que o próprio GitHub exibe. A leitura do HTML é menos estável que a API GraphQL: exigimos cabeçalho do ano, todos os dias, rótulos de contagem associados às datas e soma exata. Se o GitHub mudar o formato, exibimos indisponibilidade, não um zero. Neste modo o total público pode incluir contribuições de repositórios privados que a pessoa optou por mostrar, mas a parcela privada **não é discriminada**. O recurso não pede acesso a repositórios privados nem tenta contornar as preferências de visibilidade.
 
-## Ramo experimental: horários em repositórios explicitamente escolhidos
-**O padrão continua anônimo e público.** O modo local facultativo não registra contas, não busca repositórios no computador e não conhece credenciais. É uma análise separada; não é somada a contribuições de outros tipos nem incluída nos cartões públicos.
+## Como exportar seus horários e importar o resumo
 
-No checkout deste projeto, execute:
-```sh
-node scripts/local-export.mjs --year 2026 --zone America/Sao_Paulo \
-  --repo /caminho/clone-a --repo /caminho/clone-b --author-email seu@email \
-  --out resumo.json
-```
-- Em clones locais, conta os commits de **HEAD e seus ancestrais** cujo e-mail de autoria coincide com um dos `--author-email` fornecidos. Não varre arquivos nem outras branches; clones rasos e limite de 100 mil commits por clone geram aviso de cobertura parcial. O Git local não faz acesso de rede pelo exportador.
-- Em alternativa, `--gh-repo dono/repo` (repetível) usa **o seu gh já autenticado**, somente para os repositórios escolhidos no GitHub.com. Consulta o ID do próprio usuário e os metadados de commits a ele atribuídos na **branch padrão**, com teto de 20 páginas de 100 commits por repositório. Requer acesso prévio, não extrai tokens, não solicita privilégios e não modifica os repositórios. A autenticação do gh pode ter permissões maiores que as usadas pelo script; a variante local do Git não requer acesso de conta algum.
-- Os modos podem ser combinados, inclusive para forks: o exportador elimina SHAs repetidos antes de contar. Datas usam o fuso local selecionado. Nenhuma contagem representa horas trabalhadas.
-- Abra **Analisar um resumo dos meus repositórios selecionados**, escolha `resumo.json` e veja o mapa e a tabela. O arquivo possui apenas ano, fuso, indicativo parcial, contagem por dia e matriz dia da semana × hora. Dados individuais, usuários, nomes de repositórios, SHAs e conteúdo não são gravados. O navegador valida estrutura e totais sem enviar o arquivo, guarda-o apenas na página e descarta os dados ao fechar o painel. Mesmo agregados podem revelar seu padrão pessoal: não publique o arquivo sem decidir fazê-lo.
+Para ver horários de commits que não aparecem na busca pública, escolha explicitamente suas fontes. **Você não precisa conectar sua conta ao site.** O resumo anual é independente do calendário público e não alimenta os cartões de README.
 
-O GitHub App online para quem preferir conceder acesso de leitura está **em projeto**, não implementado ou instalado. Veja o [plano de consentimento, autorização, retenção e testes](docs/private-analysis-design.md).
+1. **Prepare o terminal.** No macOS/Linux, use o Terminal; no Windows, o PowerShell. Tenha Node.js **20 ou superior** (`node --version`) e Git. Baixe este projeto e entre na pasta. Se já baixou, abra o terminal onde está `scripts/local-export.mjs`. Não precisa de `npm install`.
+   ```sh
+   git clone https://github.com/sabbajohn/github-rhythm.git
+   cd github-rhythm
+   ```
+
+2. **Escolha um comando.** Em todos os exemplos, ajuste o **ano**, o **fuso** (por exemplo, `America/Sao_Paulo` ou `UTC`) e o **destino** antes de executar. O arquivo em `--out` será criado ou substituído. Aqui ele fica **um diretório acima** do GitRhythm, fora do repositório. Cada comando de exportação tem uma linha e funciona também no PowerShell.
+
+   **Um clone, sem login e sem rede.** Substitua o caminho e o e-mail de autoria (que pode ser um endereço noreply). Use aspas em caminhos com espaços; no Windows, por exemplo, `"C:/Projetos/Meu App"`.
+   ```sh
+   node scripts/local-export.mjs --year 2026 --zone America/Sao_Paulo --repo "../meu-projeto" --author-email "dev@example.org" --out "../meu-ritmo.json"
+   ```
+
+   **Vários clones ou e-mails.** Repita `--repo` e `--author-email`; um mesmo commit presente em mais de um clone só conta uma vez.
+   ```sh
+   node scripts/local-export.mjs --year 2026 --zone America/Sao_Paulo --repo "../projeto-a" --repo "../projeto-b" --author-email "dev@example.org" --author-email "dev2@example.org" --out "../meu-ritmo.json"
+   ```
+
+   **Alternativa sem clones dos projetos: GitHub CLI.** Com `gh` já autenticado localmente no GitHub.com, troque os nomes abaixo pelos projetos desejados (para um só, remova a segunda opção). A CLI consulta apenas os repositórios nomeados e os commits atribuídos à sua conta, sem extrair tokens; não cole credenciais no site.
+   ```sh
+   node scripts/local-export.mjs --year 2026 --zone America/Sao_Paulo --gh-repo DONO/PROJETO --gh-repo DONO/OUTRO --out "../meu-ritmo.json"
+   ```
+
+3. **Confira a cobertura.** Nos clones, contam apenas os commits de **HEAD e seus ancestrais**, filtrados por e-mail de autoria. Branches isoladas não entram. Histórico raso ou truncamento acima de 100 mil commits por clone é marcado como parcial. No modo `gh`, a referência é a **branch padrão**; a coleta marca cobertura parcial se houver mais de 20 páginas de 100 commits por projeto. O limite é de 32 fontes somadas. Um resultado sem aviso ainda descreve **apenas as fontes selecionadas**. O ano e as horas são determinados pelo fuso escolhido; as contagens não medem horas trabalhadas.
+
+4. **Importe no navegador.** Na tela inicial, use **Como incluir os horários dos meus repositórios?**. Em **Resumo agregado JSON**, selecione `meu-ritmo.json`. Você verá o mapa e a tabela 2D. No celular, transfira somente o JSON para Arquivos ou Downloads. **Descartar resumo**, fechar o painel principal ou recarregar a página limpa a visualização; o arquivo no aparelho permanece.
+
+O JSON contém o marcador de formato, ano, fuso, indicador de cobertura, contagem por data e matriz de dia da semana × hora. Não inclui código, usuários, e-mails, repositórios, mensagens, SHAs nem instantes individuais. A importação valida o arquivo no navegador, sem upload ou armazenamento local persistente. Mesmo agregado, ele descreve sua rotina: mantenha-o fora do Git.
 
 ### Intervalos exatos (sem login)
 
