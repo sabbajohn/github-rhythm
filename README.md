@@ -9,6 +9,18 @@ Uma retrospectiva visual de commits públicos no GitHub. Informe um usuário, es
 
 A abertura e as transições respeitam a preferência de movimento reduzido. O mapa usa projeção ortográfica de geometria 3D em Canvas, sem WebGL, bibliotecas externas ou animação contínua.
 
+### Cards de perfil e selos
+Abra **Cards para README**, escolha **Perfil sonoro** ou **Coleção de selos**, baixe o SVG e coloque-o **na mesma pasta do README.md** no repositório do seu perfil. Cole o Markdown fornecido. O SVG funciona no GitHub sem JavaScript, fonte remota ou serviço de imagem. O cartão é uma fotografia: para renovar, substitua o SVG conservando o nome. O cartão PNG continua disponível.
+
+Os seis selos usam contagens observadas: primeiro commit, 2 e 10 dias distintos, 3 meses, 4 trimestres e 12 meses. Cada selo mostra a regra e o progresso, sem exigir noites, fins de semana ou uma jornada contínua. **Acompanhar neste navegador** guarda somente os seis contadores limitados por selo para aquele usuário, ano e fuso. Na próxima consulta completa compara a amostra com a anterior. Uma consulta parcial não substitui a referência; o modo de exemplo não grava referências. Não há telemetria, conta nem monitoramento em segundo plano. **Esquecer acompanhamento** apaga a referência. O índice público pode mudar entre consultas; não inferimos a data original da conquista.
+
+Para regenerar o SVG no seu próprio computador (Node 20+), com a CLI deste repositório:
+```sh
+node scripts/readme-card.mjs octocat 2025 America/Sao_Paulo ritmo
+node scripts/readme-card.mjs octocat 2025 UTC selos ../meu-perfil/gitrhythm-selos-2025.svg
+```
+Use `--demo` em vez do usuário para um exemplo sem rede. A CLI consulta apenas os dados públicos sem token e mantém o arquivo anterior se a consulta falhar ou for parcial. Ela não faz commit, push nem instala workflows.
+
 ### Exemplo do cartão compartilhável
 
 ![Cartão GitRhythm de demonstração, dados sintéticos](docs/preview-card.png)

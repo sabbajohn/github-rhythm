@@ -1,3 +1,4 @@
+import { collection } from './collection-ui.js';
 import { mountStage } from './stage.js';
 import { collect,validation } from './github.js';
 import { stats,demo,format,time,WEEK,MONTH } from './stats.js';
@@ -28,7 +29,7 @@ function render(data) {
  const summary=make('div','panel summary'), copy=make('div'), label=make('span','badge'+(data.partial?' warn':''),isDemo?'◆ Dados sintéticos':data.partial?'◉ Coleta parcial':'◉ Commits públicos indexados');
  copy.append(label,make('h2','',data.login+' · '+data.year),make('p','',data.zone+' · '+s.mode));
  const share=make('button','share','Baixar cartão PNG');share.type='button';share.addEventListener('click',()=>download(data,s));
- summary.append(copy,share);
+ const shares=make('div','card-options'), link=make('a','share','Cards para README');link.href='#estudio-readme';shares.append(share,link);summary.append(copy,shares);
  const metrics=make('section','metric-grid');
  const p=s.total?Math.round(100*s.weekends/s.total):0;
  [
@@ -98,7 +99,9 @@ function render(data) {
  const parts=[summary];
  if(data.partial){const list=make('div','warning','Coleta parcial. '+data.warnings.join(' '));parts.push(list);}
  if(!s.total)parts.push(make('div','warning','Nenhum commit público indexado neste recorte. Isso não significa que a pessoa não trabalhou ou não contribuiu.'));
- results.replaceChildren(...parts,tabs,...panes,player,method);results.hidden=false;dispose=mountStage(stage,s);
+ const kit=collection(data,s);
+ results.replaceChildren(...parts,tabs,...panes,player,kit.root,method);results.hidden=false;
+ const stopStage=mountStage(stage,s);dispose=()=>{stopStage();kit.dispose();};
 }
 async function download(data,s) {
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=900;
