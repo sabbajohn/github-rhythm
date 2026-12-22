@@ -1,0 +1,43 @@
+# GitRhythm
+
+Uma retrospectiva visual de commits públicos no GitHub. Informe um usuário, escolha o ano e o fuso, e explore calendário diário, mapa de dia/horário, picos, sequências e um cartão PNG. Sem conta, sem banco de dados e sem dependências de execução.
+
+## Rodar localmente
+
+Requer Node.js 20+.
+
+```sh
+npm test
+npm start
+# http://127.0.0.1:4173
+```
+
+O servidor usa por padrão a API pública sem autenticação. Para ampliar o orçamento de buscas no servidor, defina opcionalmente **`GITHUB_TOKEN` somente no ambiente do servidor**, com uma credencial de leitura que não tenha acesso a repositórios privados. Nunca use prefixos de env público, query strings, armazenamento do browser ou arquivos versionados para o segredo. Mesmo com token, o aplicativo força `is:public` e descarta resultados sem indicação explícita de repositório público. `HOST` e `PORT` podem ser configurados. Para expor um servidor à rede, aplique TLS e limitação de requisições no proxy (o protótipo limita concorrência, paginação e usa cache em memória).
+
+## GitHub Pages e hospedagem estática
+
+Publique apenas `public/` como raiz do site. Em `*.github.io`, o navegador consulta diretamente a API pública do GitHub, **sem token**; em outros hosts estáticos adicione `?mode=static` ao URL. Os caminhos de assets são relativos e aceitam subpastas. Não é preciso publicar/chamar o servidor Node para este modo. O GitHub aplica limites de busca por origem/IP: aguarde novas cotas caso necessário, reduza o recorte de ano ou use o servidor opcional. O exemplo sintético não faz chamadas externas. O host deve servir `.js` com MIME JavaScript; não use `file://`.
+
+## O que a retrospectiva mede
+
+- Busca commits **públicos indexados na branch padrão**, atribuídos ao login. Não é a contagem do calendário nativo do GitHub e não inclui todos os commits, outras branches, repositórios privados, PRs, issues, revisões ou autores sem correspondência.
+- Pela **data de autoria**, converte para o fuso escolhido e filtra o ano local. Remove SHAs repetidos sem retornar SHAs, nomes de repositórios, e-mails, mensagens, URLs de commits ou organizações.
+- Picos indicam maior contagem observada. Empates exibem a primeira categoria em ordem cronológica. Dias ativos têm um ou mais commits; a sequência conta dias consecutivos; primeiro/último são medianas dos dias ativos.
+- O "modo" descreve a faixa de horário mais representada na amostra. Requer 20 commits e 5 dias ativos; sem uma faixa com pelo menos 40%, aparece "Ritmo variado". Faixas: manhã 05–11h, tarde 12–17h, noite 18–23h, madrugada 00–04h. Não mede cronotipo, horas trabalhadas, desempenho ou produtividade; não é ranking.
+- A consulta divide recortes que passam de 1.000 resultados ou são sinalizados como incompletos, respeita limites, serializa cada coleta e identifica resultados parciais. Um dia que exceder o teto, inconsistência de índice, interrupção ou orçamento de requisições pode truncar o resultado. "Coleta parcial" também aparece no cartão. Mesmo sem alertas, o escopo continua sendo o do índice público.
+- O servidor mantém até 32 consultas em memória por tempo curto. Não grava perfis; o modo estático envia o login consultado ao próprio GitHub. O cartão é produzido localmente e compartilhado apenas se a pessoa escolher. Ele inclui o login informado e números agregados, sem repositórios ou empregadores.
+- "Ver exemplo" usa dados sintéticos; eles são marcados no dashboard e no PNG.
+
+## Arquitetura
+
+- `public/github.js`: consulta compartilhada, tratamento de página incompleta, rate limit, data local e escopo público.
+- `public/stats.js`: métricas puras e dados sintéticos.
+- `public/index.html`, `public/style.css`, `public/app.js`: retrospectiva e exportação PNG.
+- `server.mjs`: HTTP opcional, assets allowlist, cache, validação e limite de concorrência.
+- `test/gitrhythm.test.mjs`: validações, API simulada e entrada HTTP.
+
+Fontes: [GitHub — Searching commits](https://docs.github.com/en/search-github/searching-on-github/searching-commits) e [GitHub — REST Search](https://docs.github.com/en/rest/search/search).
+
+Projeto independente, sem afiliação com GitHub.
+
+Para publicar via Actions, copie `deploy/pages.workflow.example.yml` para `.github/workflows/pages.yml`, configure **Settings → Pages → Source → GitHub Actions** e acione o workflow manualmente. O arquivo de exemplo não publica nada sozinho.
