@@ -4,28 +4,25 @@
 <meta charset="utf-8">
 <meta name="gitrhythm-runtime" content="static">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Uma retrospectiva visual dos seus commits públicos, com calendário, horários e cartão compartilhável.">
+<meta name="theme-color" content="#f5f1e7">
+<meta name="description" content="Transforme seus commits públicos em um álbum do ano: explore o ritmo em 3D, descubra a hora de pico e leve seu cartão.">
 <title>GitRhythm — Seu ano em commits</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
-<header class="top"><a class="brand" href="./" aria-label="GitRhythm, página inicial"><span class="logo">▦</span> GitRhythm<span class="dot">.</span></a><span class="eyebrow">RETROSPECTIVA DE CÓDIGO</span></header>
+<a href="#search" class="skip">Pular para o formulário</a>
+<header class="mast"><a class="brand" href="./" aria-label="GitRhythm, início"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10"/><path d="M6 20h4l3-9 5 16 4-20 4 14h4" fill="none" stroke="#fff4dd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>GitRhythm<span>.</span></a><span class="edition"><i></i> ESTÚDIO ABERTO</span></header>
 <main>
-<section class="hero panel">
-<div class="hero-copy"><p class="kicker"><span class="status-dot"></span> SEU ANO EM COMMITS</p><h1>Todo dev tem<br>seu <em>ritmo.</em></h1><p>Veja os dias, horários e pequenas sequências que marcaram seu ano no GitHub.</p></div>
-<div class="art" aria-hidden="true"><span class="orbit"></span><div class="pixels"></div><span class="art-mark">✦</span></div>
-<form id="search">
-<label class="user-field" for="login">Usuário GitHub <input id="login" name="login" placeholder="seu-usuario" maxlength="39" autocomplete="username" required></label>
+<section class="splash" aria-labelledby="headline"><div class="intro"><p class="eyebrow"><span class="line"></span> RETROSPECTIVA GITHUB</p><h1 id="headline">Seu código<br>tem <em>ritmo.</em></h1><p class="lede">Cada commit deixa uma marca. Dê o play e descubra a que horas, dias e meses seu código mais pulsou.</p><div class="actions"><a class="primary" href="#search">Criar meu álbum <span aria-hidden="true">↘</span></a><button class="plain" id="demo" type="button"><span aria-hidden="true">▷</span> Ver o exemplo</button></div></div>
+<div class="art" aria-label="Capa ilustrativa de um disco GitRhythm"><div class="record"><div class="labeldisc"></div></div><div class="sleeve"><div class="sleeve-top">GITRHYTHM RECORDS<span>33⅓ RPM</span></div><div class="soundmark" aria-hidden="true"></div><div class="sleeve-name">Commit<br><i>sessions.</i></div><div class="sleeve-bottom"><span>G/R — 01</span><b>✳</b></div></div><div class="stamp">SIDE<br><strong>A</strong></div></div>
+</section>
+<section class="console" aria-label="Gerar retrospectiva"><div class="console-label"><b class="eyebrow">01 / NA MESA</b><span>Sem login · só commits públicos</span></div><form id="search" tabindex="-1">
+<label for="login">Usuário GitHub <input id="login" name="login" placeholder="seu-usuario" maxlength="39" autocomplete="username" required></label>
 <label for="year">Ano <select id="year" name="year"></select></label>
 <label for="zone">Fuso horário <select id="zone" name="zone"></select></label>
-<button id="submit" type="submit">Ver meu ritmo <span aria-hidden="true">↗</span></button>
-</form>
-<div class="under-form"><button class="ghost" id="demo" type="button">Ver exemplo</button><span>Sem login. Só commits públicos indexados.</span></div>
-</section>
-<p id="status" role="status" aria-live="polite"></p>
+<button id="submit" class="primary" type="submit">Gerar retrospectiva <span aria-hidden="true">→</span></button></form>
+<p id="status" role="status" aria-live="polite"></p></section>
 <section id="results" aria-label="Sua retrospectiva" hidden></section>
-</main>
-<footer><strong>GitRhythm.</strong><span>Projeto independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Como funciona a busca ↗</a></footer>
-</body>
-</html>
+</main><footer><b>GitRhythm<span>.</span></b><span>Independente, sem afiliação com o GitHub.</span><a href="https://docs.github.com/en/search-github/searching-on-github/searching-commits" rel="noopener noreferrer">Sobre a busca ↗</a></footer>
+</body></html>

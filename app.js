@@ -1,3 +1,4 @@
+import { mountStage } from './stage.js';
 import { collect,validation } from './github.js';
 import { stats,demo,format,time,WEEK,MONTH } from './stats.js';
 const el=id=>document.getElementById(id);
@@ -7,10 +8,9 @@ for(let y=n;y>=2008;y--)year.add(new Option(y,y));
 const requestedMode=new URLSearchParams(location.search).get('mode');
 const staticMode=requestedMode==='static'||(requestedMode!=='server'&&document.querySelector('meta[name=gitrhythm-runtime]')?.content!=='server');
 const localZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zones=[...new Set(['America/Sao_Paulo',localZone,'UTC',...Intl.supportedValuesOf('timeZone')])];
+const zones=[...new Set(['America/Sao_Paulo',localZone,'UTC',...(Intl.supportedValuesOf?.('timeZone')||[])])];
 for(const z of zones)zone.add(new Option(z.replaceAll('_',' '),z));
 zone.value='America/Sao_Paulo';
-document.querySelector('.pixels').append(...Array.from({length:48},(_,i)=>make('span','p'+Math.max(0,Math.min(4,Math.round(4-Math.abs(i%8-4)*.75-Math.abs(Math.floor(i/8)-2)*.55+((i*7)%5-2)*.5))))));
 const describe=(n,label)=>format(n)+' '+label;
 const lvl=(c,max)=>c?Math.min(4,Math.ceil(4*Math.log1p(c)/Math.log1p(max))):0;
 function cell(count,max,label,{show=false}={}) {
@@ -21,7 +21,9 @@ function chart(title,caption,cls='') {
  const card=make('section','panel chart '+cls);card.append(make('h3','',title),make('small','',caption));return card;
 }
 const titleDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium',timeZone:'UTC'});
+let dispose=()=>{};
 function render(data) {
+ dispose();
  const s=stats(data.records,data.year), isDemo=data.source==='demo';
  const summary=make('div','panel summary'), copy=make('div'), label=make('span','badge'+(data.partial?' warn':''),isDemo?'◆ Dados sintéticos':data.partial?'◉ Coleta parcial':'◉ Commits públicos indexados');
  copy.append(label,make('h2','',data.login+' · '+data.year),make('p','',data.zone+' · '+s.mode));
@@ -35,7 +37,7 @@ function render(data) {
  ['Fim de semana',p+'%',describe(s.weekends,'commits observados')],
  ['Sequência',s.longest===1?'1 dia':format(s.longest)+' dias','dias ativos consecutivos']
  ].forEach(([label,value,sub])=>{const c=make('div','panel metric');c.append(make('div','eyeline',label),make('div','value',value),make('small','',sub));metrics.append(c);});
- const calendar=chart('Cada dia conta','Um quadrado por dia. Mais claro = mais commits registrados.');
+ const calendar=chart('Cada dia conta','Um quadrado por dia. Do verde ao laranja, a cor indica mais registros.');
  const cw=make('div','chart-scroll'), cm=make('div','grid calendar-months');
  const columns=Math.ceil((s.offset+s.days.length)/7);
  for(let col=0;col<columns;col++){
@@ -47,12 +49,12 @@ function render(data) {
  s.days.forEach(({date,count})=>cg.append(cell(count,maxDay,titleDate.format(new Date(date+'T00:00:00Z'))+' · '+describe(count,'commits'))));
  cw.append(cm,cg);calendar.append(cw);
  const hours=chart('Em que horas o código aparece?','Contagem por dia da semana × hora local. Deslize para explorar.');
- const hw=make('div','chart-scroll'), hg=make('div','grid hour-grid');
- hg.append(make('span'));
- for(let h=0;h<24;h++)hg.append(make('span','label',String(h).padStart(2,'0')));
- const maxGrid=Math.max(1,...s.matrix.flat());
- s.matrix.forEach((row,d)=>{hg.append(make('span','',WEEK[d]));row.forEach((c,h)=>hg.append(cell(c,maxGrid,WEEK[d]+' '+time(h*60)+' · '+describe(c,'commits'),{show:true})));});
- hw.append(hg);hours.append(hw);
+ const hw=make('div','chart-scroll'), hg=make('table','hour-table');hg.setAttribute('aria-label','Commits por dia da semana e hora de autoria');
+ const hr=hg.createTHead().insertRow();hr.append(make('th','','Dia'));
+ for(let h=0;h<24;h++){const header=make('th','',String(h).padStart(2,'0'));header.scope='col';hr.append(header);}
+ const maxGrid=Math.max(1,...s.matrix.flat()),body=hg.createTBody();
+ s.matrix.forEach((row,d)=>{const r=body.insertRow(),name=make('th','',WEEK[d]);name.scope='row';r.append(name);row.forEach((count,h)=>{const c=make('td','m'+lvl(count,maxGrid),format(count));c.title=WEEK[d]+' '+time(h*60)+' · '+describe(count,'commits');r.append(c);});});
+ hw.tabIndex=0;hw.setAttribute('aria-label','Tabela de horários, role horizontalmente para ver mais');hw.append(hg);hours.append(hw);
  const twin=make('div','charts-row'), histogram=chart('As 24 horas','Distribuição agregada por hora local.'), bars=make('div','bars'), maxHour=Math.max(1,...s.hours);
  s.hours.forEach((c,h)=>{
   const slot=make('div','bar-slot'+(h===s.hour?' peak':''));slot.title=time(h*60)+' · '+describe(c,'commits');
@@ -74,31 +76,50 @@ function render(data) {
  twin.append(histogram,pattern);
  const method=make('details','panel method');
  method.append(make('summary','','Escopo e como interpretar'),make('p','',isDemo?'Exemplo gerado localmente, sem dados de uma conta real.':'Busca REST do GitHub: commits públicos indexados na branch padrão, atribuídos ao usuário e agrupados pelo horário de autoria. A deduplicação é por SHA. Não inclui branches paralelas, repositórios privados, contribuições anônimas, PRs, issues ou revisões.'),make('p','','Empates de pico selecionam a primeira categoria em ordem cronológica. O modo exige pelo menos 20 commits e 5 dias ativos; uma faixa com menos de 40% do total resulta em ritmo variado. Números não representam horas trabalhadas e não comparam você com outras pessoas.'));
+ const stage=make('section','stage'), stageHead=make('div','stage-head'), stageText=make('div');
+ stageText.append(make('p','track','FAIXA 01  /  MAPA DE ATIVIDADE'),make('h3','','A paisagem dos seus commits.'),make('p','sub','24 horas × 7 dias. Cada coluna soma os registros daquele dia da semana e horário. A altura usa escala logarítmica.'));
+ const toggle=make('button','switch','Ver em 2D');toggle.type='button';toggle.setAttribute('aria-pressed','false');
+ stageHead.append(stageText,toggle);stage.append(stageHead);
+ const scene=make('div','scene'),canvas=make('canvas');canvas.tabIndex=0;canvas.setAttribute('aria-label','Mapa 3D de commits. Use as setas para explorar dias e horas e Início para voltar ao começo.');
+ const info=make('div','stage-foot'),readout=make('span','readout','Gire o mapa ou toque em uma coluna.'),cam=make('div','camera');readout.setAttribute('aria-live','polite');
+ for(const [key,txt,label] of [['left','↶','Girar à esquerda'],['reset','⌖','Restaurar vista'],['right','↷','Girar à direita']]){const b=make('button','',txt);b.type='button';b.dataset.cam=key;b.setAttribute('aria-label',label);b.title=label;cam.append(b);}
+ info.append(readout,cam);scene.append(canvas,info);stage.append(scene,hours);hours.hidden=true;
+ toggle.onclick=()=>{const flat=hours.hidden;scene.hidden=flat;hours.hidden=!flat;toggle.textContent=flat?'Ver em 3D':'Ver em 2D';toggle.setAttribute('aria-pressed',String(flat));};
+ const chapter2=make('section','spread'),chartTitle=make('div','chapter-title');chartTitle.append(make('p','track','FAIXA 02  /  LADO B'),make('h3','','O calendário da turnê.'),make('p','sub',s.month==null?'Sem registros no período.':'Seu mês mais movimentado foi '+MONTH[s.month]+', com '+describe(s.months[s.month],'commits')+'.'));
+ chapter2.append(chartTitle,calendar,metrics);
+ const chapter3=make('section','spread'),endTitle=make('div','chapter-title');endTitle.append(make('p','track','FAIXA 03  /  ENCARTE'),make('h3','','Sua assinatura sonora.'),make('p','sub','O perfil abaixo vem do horário de autoria de cada commit.'));
+ chapter3.append(endTitle,twin);
+ const tabs=make('nav','chapters');tabs.setAttribute('aria-label','Faixas da retrospectiva');
+ const player=make('div','player'),prev=make('button','transport','← Anterior'),counter=make('span','counter'),next=make('button','transport','Próxima →');counter.setAttribute('aria-live','polite');prev.type=next.type='button';player.append(prev,counter,next);
+ const panes=[stage,chapter2,chapter3],names=['Pulso','Calendário','Assinatura'];let active=0;
+ function select(i){active=i;panes.forEach((p,j)=>{p.hidden=j!==i;tabs.children[j].setAttribute('aria-current',j===i?'step':'false');});prev.disabled=i===0;next.disabled=i===2;counter.textContent='FAIXA 0'+(i+1)+' DE 03';}
+ names.forEach((name,i)=>{const b=make('button','','0'+(i+1)+'  /  '+name);b.type='button';b.onclick=()=>select(i);tabs.append(b);});
+ prev.onclick=()=>select(active-1);next.onclick=()=>select(active+1);select(0);
  const parts=[summary];
  if(data.partial){const list=make('div','warning','Coleta parcial. '+data.warnings.join(' '));parts.push(list);}
  if(!s.total)parts.push(make('div','warning','Nenhum commit público indexado neste recorte. Isso não significa que a pessoa não trabalhou ou não contribuiu.'));
- results.replaceChildren(...parts,metrics,hours,calendar,twin,method);results.hidden=false;
+ results.replaceChildren(...parts,tabs,...panes,player,method);results.hidden=false;dispose=mountStage(stage,s);
 }
 async function download(data,s) {
  const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=900;
- const c=canvas.getContext('2d'), accent='#d4fb71', muted='#c0bad8';
+ const c=canvas.getContext('2d'), accent='#c1f38b', muted='#c5c9b9';
  function line(t,x,y,size,color='#f6f1ff',weight='700'){c.fillStyle=color;c.font=weight+' '+size+'px system-ui, sans-serif';c.fillText(t,x,y);}
  function rounded(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
- rounded(0,0,1200,900,0,'#141321');rounded(36,36,1128,828,38,'#211e34');
- line('▦ GITRHYTHM  /  RETROSPECTIVA',84,117,26,accent,'800');
+ rounded(0,0,1200,900,0,'#f3efdf');rounded(36,36,1128,828,38,'#1e2b26');
+ line('GITRHYTHM RECORDS  /  SEU ANO EM COMMITS',84,117,26,accent,'800');
  line(data.year+' em commits',84,219,80,'#ffffff','900');
  line('@'+data.login+'  ·  '+data.zone,86,268,29,muted,'600');
  line(s.mode,86,361,56,accent,'900');
  const labels=[[format(s.total),'COMMITS OBSERVADOS'],[format(s.active),'DIAS ATIVOS'],[s.hour==null?'—':time(s.hour*60),'HORA DE PICO']];
- labels.forEach(([value,label],i)=>{const x=86+345*i;rounded(x,410,316,130,22,'#312b48');line(value,x+22,477,55,'#fff','900');line(label,x+22,515,17,muted,'800');});
- const max=Math.max(1,...s.matrix.flat());s.matrix.forEach((row,d)=>row.forEach((cnt,h)=>rounded(89+h*42,585+d*20,37,16,4,['#39344e','#544872','#7968aa','#bca5f5',accent][lvl(cnt,max)])));
+ labels.forEach(([value,label],i)=>{const x=86+345*i;rounded(x,410,316,130,22,'#36423b');line(value,x+22,477,55,'#fff','900');line(label,x+22,515,17,muted,'800');});
+ const max=Math.max(1,...s.matrix.flat());s.matrix.forEach((row,d)=>row.forEach((cnt,h)=>rounded(89+h*42,585+d*20,37,16,4,['#394940','#548e7c','#88b89a','#bcdd93','#fcac73'][lvl(cnt,max)])));
  line(data.source==='demo'?'Dados sintéticos • exemplo':data.partial?'Amostra parcial • autoria pública indexada':'Autoria pública indexada • branch padrão',86,785,23,muted,'600');
  line('Padrão observado de registros, não horas trabalhadas.',86,820,19,muted,'600');
  canvas.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=make('a');a.href=url;a.download='gitrhythm-'+data.year+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');
 }
 const showDemo=()=>{status.textContent='';status.className='';render(demo(+year.value,zone.value));};
 let revision=0;
-el('demo').addEventListener('click',()=>{revision++;submit.disabled=false;showDemo();});
+el('demo').addEventListener('click',()=>{revision++;submit.disabled=false;showDemo();results.scrollIntoView({block:"start"});});
 form.addEventListener('submit',async e=>{
  e.preventDefault();const id=++revision;
  const login=el('login').value.trim();
@@ -115,7 +136,7 @@ form.addEventListener('submit',async e=>{
    if(!res.ok)throw new Error(data.error||'Não foi possível concluir a consulta.');
   }
   if(id!==revision)return;
-  status.textContent='';render(data);
+  status.textContent='';render(data);results.scrollIntoView({block:'start'});
  } catch(error){if(id!==revision)return;status.className='error';status.textContent=error.message;}
  finally {if(id===revision)submit.disabled=false;}
 });
