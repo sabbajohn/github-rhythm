@@ -57,8 +57,8 @@ test('HTTP entry point serves the app, validates input, coalesces duplicate requ
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>new Promise(resolve=>server.close(resolve)));
  const base='http://127.0.0.1:'+server.address().port;
- const html=await fetch(base);assert.match(await html.text(),/Todo dev tem/);assert.match(html.headers.get('content-security-policy'),/connect-src 'self'/);
- assert.equal((await fetch(base+'/github.js')).status,200);
+ const html=await fetch(base);assert.match(await html.text(),/Seu código/);assert.match(html.headers.get('content-security-policy'),/connect-src 'self'/);
+ for(const path of ['/github.js','/stage.js','/app.js','/style.css'])assert.equal((await fetch(base+path)).status,200);
  assert.equal((await fetch(base+'/api/activity?login=octocat&year=No')).status,400);
  const a=await fetch(base+'/api/activity?login=octocat&year=2024&zone=UTC');assert.equal(a.status,200);assert.equal((await a.json()).login,'octocat');
  await fetch(base+'/api/activity?login=octocat&year=2024&zone=UTC');assert.equal(calls,1);

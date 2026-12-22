@@ -2,6 +2,13 @@
 
 Uma retrospectiva visual de commits públicos no GitHub. Informe um usuário, escolha o ano e o fuso, e explore calendário diário, mapa de dia/horário, picos, sequências e um cartão PNG. Sem conta, sem banco de dados e sem dependências de execução.
 
+### Três faixas para explorar
+1. **Pulso:** gire o mapa 3D com o mouse, o toque ou os botões. A altura das 168 colunas representa a contagem por dia da semana e hora em escala logarítmica. Selecione uma coluna para ler o número exato, use as setas com o mapa em foco ou troque para a grade 2D.
+2. **Calendário:** veja os dias ativos, sequências e o mês em que você mais registrou commits.
+3. **Assinatura:** compare as 24 horas e descubra seu perfil de registros. O botão **Baixar cartão PNG** exporta o resumo localmente.
+
+A abertura e as transições respeitam a preferência de movimento reduzido. O mapa usa projeção ortográfica de geometria 3D em Canvas, sem WebGL, bibliotecas externas ou animação contínua.
+
 ### Exemplo do cartão compartilhável
 
 ![Cartão GitRhythm de demonstração, dados sintéticos](docs/preview-card.png)
@@ -37,6 +44,7 @@ Publique apenas `public/` como raiz do site. Em qualquer hospedagem estática, i
 ## Arquitetura
 
 - `public/github.js`: consulta compartilhada, tratamento de página incompleta, rate limit, data local e escopo público.
+- `public/stage.js`: câmera, projeção 3D, seleção e controles do mapa.
 - `public/stats.js`: métricas puras e dados sintéticos.
 - `public/index.html`, `public/style.css`, `public/app.js`: retrospectiva e exportação PNG.
 - `server.mjs`: HTTP opcional, assets allowlist, cache, validação e limite de concorrência.
