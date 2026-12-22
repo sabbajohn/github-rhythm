@@ -8,7 +8,7 @@ const parseMethods = new Set(['GET','HEAD']);
 const files = { '/':['index.html','text/html; charset=utf-8'], '/style.css':['style.css','text/css; charset=utf-8'], '/app.js':['app.js','text/javascript; charset=utf-8'], '/stats.js':['stats.js','text/javascript; charset=utf-8'], '/github.js':['github.js','text/javascript; charset=utf-8'] };
 const secureHeaders = {
   'x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-frame-options':'DENY',
-  'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+  'content-security-policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 };
 export function createServer(fetchStats = (login,year,zone)=>collect(login,year,zone,{token:process.env.GITHUB_TOKEN||null, interval:process.env.GITHUB_TOKEN?2350:6500})) {
   const cache = new Map(), inflight = new Map();
@@ -34,7 +34,8 @@ export function createServer(fetchStats = (login,year,zone)=>collect(login,year,
       }
       const file=files[url.pathname];
       if (!file) return json(res,404,{error:'Página não encontrada.'});
-      const bytes=await readFile(new URL('public/'+file[0],import.meta.url));
+      let bytes=await readFile(new URL('public/'+file[0],import.meta.url));
+      if(file[0]==='index.html') bytes=Buffer.from(bytes.toString('utf8').replace('name="gitrhythm-runtime" content="static"','name="gitrhythm-runtime" content="server"'));
       res.writeHead(200,{...secureHeaders,'content-type':file[1],'cache-control':'no-cache'});
       res.end(req.method==='HEAD'?undefined:bytes);
     } catch(e) {

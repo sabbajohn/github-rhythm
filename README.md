@@ -2,6 +2,10 @@
 
 Uma retrospectiva visual de commits públicos no GitHub. Informe um usuário, escolha o ano e o fuso, e explore calendário diário, mapa de dia/horário, picos, sequências e um cartão PNG. Sem conta, sem banco de dados e sem dependências de execução.
 
+### Exemplo do cartão compartilhável
+
+![Cartão GitRhythm de demonstração, dados sintéticos](docs/preview-card.png)
+
 ## Rodar localmente
 
 Requer Node.js 20+.
@@ -16,7 +20,9 @@ O servidor usa por padrão a API pública sem autenticação. Para ampliar o or�
 
 ## GitHub Pages e hospedagem estática
 
-Publique apenas `public/` como raiz do site. Em `*.github.io`, o navegador consulta diretamente a API pública do GitHub, **sem token**; em outros hosts estáticos adicione `?mode=static` ao URL. Os caminhos de assets são relativos e aceitam subpastas. Não é preciso publicar/chamar o servidor Node para este modo. O GitHub aplica limites de busca por origem/IP: aguarde novas cotas caso necessário, reduza o recorte de ano ou use o servidor opcional. O exemplo sintético não faz chamadas externas. O host deve servir `.js` com MIME JavaScript; não use `file://`.
+Versão pública: [Abrir GitRhythm](https://sabbajohn.github.io/github-rhythm/).
+
+Publique apenas `public/` como raiz do site. Em qualquer hospedagem estática, inclusive GitHub Pages com domínio personalizado, o navegador consulta diretamente a API pública do GitHub, **sem token**. O servidor Node sinaliza seu próprio modo automaticamente; para selecionar explicitamente o modo estático, adicione `?mode=static`. Os caminhos de assets são relativos e aceitam subpastas. Não é preciso publicar/chamar o servidor Node para este modo. O GitHub aplica limites de busca por origem/IP: aguarde novas cotas caso necessário, reduza o recorte de ano ou use o servidor opcional. O exemplo sintético não faz chamadas externas. O host deve servir `.js` com MIME JavaScript; não use `file://`.
 
 ## O que a retrospectiva mede
 
