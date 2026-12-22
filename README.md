@@ -20,7 +20,7 @@ O servidor usa por padrão a API pública sem autenticação. Para ampliar o or�
 
 ## GitHub Pages e hospedagem estática
 
-Versão pública: [Abrir GitRhythm](https://sabbajohn.github.io/github-rhythm/).
+Versão pública: [Abrir GitRhythm](https://gitrhythm.sabbajohn.com/).
 
 Publique apenas `public/` como raiz do site. Em qualquer hospedagem estática, inclusive GitHub Pages com domínio personalizado, o navegador consulta diretamente a API pública do GitHub, **sem token**. O servidor Node sinaliza seu próprio modo automaticamente; para selecionar explicitamente o modo estático, adicione `?mode=static`. Os caminhos de assets são relativos e aceitam subpastas. Não é preciso publicar/chamar o servidor Node para este modo. O GitHub aplica limites de busca por origem/IP: aguarde novas cotas caso necessário, reduza o recorte de ano ou use o servidor opcional. O exemplo sintético não faz chamadas externas. O host deve servir `.js` com MIME JavaScript; não use `file://`.
 
