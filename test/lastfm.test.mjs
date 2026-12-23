@@ -84,3 +84,21 @@ test('HTTP CORS, no username in URL or output, no cache, body caps and abuse gua
   const rate=await req();
   assert.equal(rate.status,429);assert.equal(rate.headers.get('retry-after'),'60');assert.equal(calls,1);
 });
+
+
+test('upstream HTTP errors distinguish app key, unavailable history and opaque 403',async()=>{
+  for(const code of [10,26]) await assert.rejects(collectLastFm(args,{...options,fetchImpl:async()=>Response.json({error:code},{status:403})}),{code:'disabled'});
+  await assert.rejects(collectLastFm(args,{...options,fetchImpl:async()=>Response.json({error:17},{status:403})}),{code:'unavailable'});
+  await assert.rejects(collectLastFm(args,{...options,fetchImpl:async()=>new Response('forbidden',{status:403})}),{code:'upstream'});
+  await assert.rejects(collectLastFm(args,{...options,fetchImpl:async()=>new Response('too many',{status:429})}),{code:'rate'});
+});
+
+test('late commit soundtrack uses local commit hour across midnight, not unrelated night plays',()=>{
+  const records=[row('2026-04-07T02:50:00Z','Synthetic','Near'),row('2026-04-07T06:00:00Z','Synthetic','Unrelated')];
+  const opts={year:2026,zone:'America/Sao_Paulo',commits:[{authoredAt:'2026-04-07T03:05:00Z'},{authoredAt:'2026-04-07T03:10:00Z'}]};
+  const s=analyzeSoundtrack(records,opts);
+  assert.equal(s.madrugada,1);assert.equal(s.matched,1);assert.equal(s.lateMatched,1);assert.equal(s.lateMatchedTracks[0].name,'Near');
+  const fallback=analyzeSoundtrack(records,{...opts,commits:[{date:'2026-04-07'}]});
+  assert.equal(fallback.lateMatched,null);assert.deepEqual(fallback.lateMatchedTracks,[]);
+  assert.equal(analyzeSoundtrack(records,{...opts,commits:[]}).lateMatched,null);
+});
