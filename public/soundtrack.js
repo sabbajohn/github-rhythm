@@ -54,13 +54,15 @@ export function analyzeSoundtrack(records,{year,zone,range=null,commits=[],windo
   }
   times.sort((a,b)=>a-b);
   const mode=!observedCommits?'none':withoutTime?'day':'window';
-  const plays=[], matches=[], late=[], playDays=new Set(), matchedDays=new Set();
+  const lateTimes=mode==='window'?times.filter(instant=>local(instant).hour<5):[];
+  const plays=[], matches=[], late=[], lateMatches=[], playDays=new Set(), matchedDays=new Set();
   for (const r of records) {
     if (!Number.isSafeInteger(r?.scrobbledAtMs)||r.scrobbledAtMs<0||r.scrobbledAtMs>8.64e15||typeof r.artist!=='string'||typeof r.track!=='string') continue;
     const {date,hour}=local(r.scrobbledAtMs);
     if (!contains(date)) continue;
     plays.push(r); playDays.add(date);
     if (hour<5) late.push(r);
+    if (mode==='window' && nearby(lateTimes,r.scrobbledAtMs,windowMinutes*MIN)) lateMatches.push(r);
     if (mode==='window' ? nearby(times,r.scrobbledAtMs,windowMinutes*MIN) : days.has(date)) {
       matches.push(r);matchedDays.add(date);
     }
@@ -68,6 +70,7 @@ export function analyzeSoundtrack(records,{year,zone,range=null,commits=[],windo
   const dates=[...playDays].sort();
   return {mode,windowMinutes,year,zone,partial,observedCommits,commitDays:days.size,total:plays.length,
     matched:matches.length,matchedDays:matchedDays.size,daysWithMusic:playDays.size,madrugada:late.length,
+    lateMatched:mode==='window'?lateMatches.length:null,lateMatchedArtists:top(lateMatches,'artist'),lateMatchedTracks:top(lateMatches,'track'),
     coverageStart:dates[0]??null,coverageEnd:dates.at(-1)??null,
     artists:top(plays,'artist'),tracks:top(plays,'track'),matchedArtists:top(matches,'artist'),matchedTracks:top(matches,'track')};
 }
@@ -125,17 +128,18 @@ export function mountSoundtrack(host,{apiURL='/api/soundtrack',year,zone,range=n
     const text=s.mode==='window'?'Scrobbles até '+s.windowMinutes+' min antes ou depois de um commit':
       s.mode==='day'?'Scrobbles no mesmo dia local de um commit observado':'Sem commits datados para comparar';
     const stats=node(doc,'dl',null,'soundtrack-metrics');
-    for(const [title,value] of [[range?'Scrobbles no intervalo':'Scrobbles no ano',s.total],['Na madrugada · 00h–04h59',s.madrugada],[text,s.mode==='none'?null:s.matched]]) {
+    for(const [title,value] of [[range?'Scrobbles no intervalo':'Scrobbles no ano',s.total],['Escutas na madrugada · 00h–04h59',s.madrugada],[text,s.mode==='none'?null:s.matched],...(s.mode==='window'?[['Perto de commits da madrugada',s.lateMatched]]:[])]) {
       const card=node(doc,'div');card.append(node(doc,'dt',title),node(doc,'dd',value==null?'—':showNumber(value)));stats.append(card);
     }
     output.append(stats);
     const coverage=s.coverageStart?'Registros encontrados de '+day(s.coverageStart)+' a '+day(s.coverageEnd)+'. Isso não garante cobertura entre as datas.':'Nenhum scrobble público encontrado no período e fuso selecionados.';
-    const detail=s.mode==='day'?' Mesmo dia não significa escuta simultânea.':s.mode==='window'?' A comparação usa o horário registrado pelo Last.fm.':'';
+    const detail=s.mode==='day'?' Mesmo dia não significa escuta simultânea.':s.mode==='window'?' A comparação usa o horário de início informado ao Last.fm; madrugada se refere à hora local do commit (00h–04h59).':'';
     output.append(node(doc,'p',coverage+detail+' O recorte não mede duração da escuta ou jornada de trabalho.'+(s.partial?' A coleta do GitHub está parcial.':'')));
     if(s.total) {
       const lists=node(doc,'div',null,'soundtrack-rankings');
       lists.append(showList(s.artists,'Artistas mais ouvidos'),showList(s.tracks,'Faixas mais ouvidas'));
       if(s.matched)lists.append(showList(s.matchedArtists,'Artistas no recorte cruzado'),showList(s.matchedTracks,'Faixas no recorte cruzado'));
+      if(s.lateMatched)lists.append(showList(s.lateMatchedArtists,'Artistas perto de commits da madrugada'),showList(s.lateMatchedTracks,'Faixas perto de commits da madrugada'));
       output.append(lists);
     }
     status.textContent=data.partial?'Coleta parcial do Last.fm. O limite, paginação instável ou uma interrupção impediu a consulta completa.':'Consulta ao Last.fm concluída.';
